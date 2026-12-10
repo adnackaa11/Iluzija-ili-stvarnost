@@ -1,0 +1,402 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Hardened Global Helpers
+    // -------------------------------------------------------------------------
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidRankTitle(title) {
+      return title is string
+        && title.size() >= 1
+        && title.size() <= 40
+        && title in [
+          'Posmatrač',
+          'Tragač za istinom',
+          'Forenzičar uma',
+          'Razbijač iluzija',
+          'Čuvar stvarnosti'
+        ];
+    }
+
+    function isValidChapterId(chapterId) {
+      return chapterId is string
+        && chapterId.size() == 3
+        && chapterId in ['ch1', 'ch2', 'ch3', 'ch4'];
+    }
+
+    function isValidChapterArray(arr, minLen) {
+      return arr is list
+        && arr.size() >= minLen
+        && arr.size() <= 4
+        && arr.hasOnly(['ch1', 'ch2', 'ch3', 'ch4'])
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() == 3));
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'rankTitle',
+          'totalScore', 'bestChapterScore', 'totalCorrect', 'totalAnswered',
+          'unlockedChapters', 'completedChapters', 'isPublicOnLeaderboard',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'rankTitle',
+          'totalScore', 'bestChapterScore', 'totalCorrect', 'totalAnswered',
+          'unlockedChapters', 'completedChapters', 'isPublicOnLeaderboard',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.email == request.auth.token.email
+        && data.displayName is string
+        && data.displayName.size() >= 2
+        && data.displayName.size() <= 32
+        && isValidRankTitle(data.rankTitle)
+        && data.totalScore is int
+        && data.totalScore >= 0
+        && data.totalScore <= 1000000
+        && data.bestChapterScore is int
+        && data.bestChapterScore >= 0
+        && data.bestChapterScore <= 100000
+        && data.totalCorrect is int
+        && data.totalCorrect >= 0
+        && data.totalCorrect <= 10000
+        && data.totalAnswered is int
+        && data.totalAnswered >= 0
+        && data.totalAnswered <= 10000
+        && data.totalCorrect <= data.totalAnswered
+        && isValidChapterArray(data.unlockedChapters, 1)
+        && isValidChapterArray(data.completedChapters, 0)
+        && data.isPublicOnLeaderboard is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'rankTitle', 'totalScore',
+          'completedCount', 'accuracy', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'rankTitle', 'totalScore',
+          'completedCount', 'accuracy', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 2
+        && data.displayName.size() <= 32
+        && isValidRankTitle(data.rankTitle)
+        && data.totalScore is int
+        && data.totalScore >= 0
+        && data.totalScore <= 1000000
+        && data.completedCount is int
+        && data.completedCount >= 0
+        && data.completedCount <= 4
+        && data.accuracy is int
+        && data.accuracy >= 0
+        && data.accuracy <= 100
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGameSession(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'chapterId', 'chapterTitle', 'score',
+          'correctCount', 'totalQuestions', 'hintsUsed',
+          'durationSec', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'chapterId', 'chapterTitle', 'score',
+          'correctCount', 'totalQuestions', 'hintsUsed',
+          'durationSec', 'status', 'createdAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidChapterId(data.chapterId)
+        && data.chapterTitle is string
+        && data.chapterTitle.size() >= 1
+        && data.chapterTitle.size() <= 80
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 10000
+        && data.correctCount is int
+        && data.correctCount >= 0
+        && data.correctCount <= 3
+        && data.totalQuestions is int
+        && data.totalQuestions == 3
+        && data.hintsUsed is int
+        && data.hintsUsed >= 0
+        && data.hintsUsed <= 3
+        && data.durationSec is int
+        && data.durationSec >= 0
+        && data.durationSec <= 36000
+        && data.status is string
+        && data.status.size() == 9
+        && data.status == 'completed'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDetectiveNote(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'chapterId', 'title', 'content', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'chapterId', 'title', 'content', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidChapterId(data.chapterId)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 80
+        && data.content is string
+        && data.content.size() >= 1
+        && data.content.size() <= 600
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Master Gate helper for subcollections under /users/{userId}
+    function isParentUserOwner(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /users/{userId} (Private PII + Progress)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().totalScore == 0
+        && incoming().bestChapterScore == 0
+        && incoming().totalCorrect == 0
+        && incoming().totalAnswered == 0
+        && incoming().completedChapters.size() == 0
+        && incoming().unlockedChapters.size() == 1
+        && incoming().unlockedChapters[0] == 'ch1'
+        && existsAfter(/databases/$(database)/documents/leaderboard/$(userId));
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && isOwner(userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update display name and/or leaderboard visibility
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'isPublicOnLeaderboard', 'updatedAt'])
+            && getAfter(/databases/$(database)/documents/leaderboard/$(userId)).data.updatedAt == request.time
+          ) ||
+          // Action 2: Record bounded chapter playthrough progress atomically with leaderboard
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalScore', 'bestChapterScore', 'totalCorrect', 'totalAnswered',
+              'unlockedChapters', 'completedChapters', 'rankTitle', 'updatedAt'
+            ])
+            && incoming().totalScore >= existing().totalScore
+            && incoming().totalScore <= existing().totalScore + 10000
+            && incoming().bestChapterScore >= existing().bestChapterScore
+            && incoming().totalCorrect >= existing().totalCorrect
+            && incoming().totalCorrect <= existing().totalCorrect + 3
+            && incoming().totalAnswered == existing().totalAnswered + 3
+            && getAfter(/databases/$(database)/documents/leaderboard/$(userId)).data.updatedAt == request.time
+          ) ||
+          // Action 3: Explicit progress reset to baseline
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalScore', 'bestChapterScore', 'totalCorrect', 'totalAnswered',
+              'unlockedChapters', 'completedChapters', 'rankTitle', 'updatedAt'
+            ])
+            && incoming().totalScore == 0
+            && incoming().bestChapterScore == 0
+            && incoming().totalCorrect == 0
+            && incoming().totalAnswered == 0
+            && incoming().completedChapters.size() == 0
+            && incoming().unlockedChapters.size() == 1
+            && incoming().unlockedChapters[0] == 'ch1'
+            && incoming().rankTitle == 'Posmatrač'
+            && getAfter(/databases/$(database)/documents/leaderboard/$(userId)).data.updatedAt == request.time
+          )
+        );
+
+      allow delete: if false;
+
+      // -----------------------------------------------------------------------
+      // Subcollection: /users/{userId}/sessions/{sessionId} (Terminal Immutable)
+      // -----------------------------------------------------------------------
+      match /sessions/{sessionId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isParentUserOwner(userId);
+
+        allow list: if isSignedIn()
+          && isValidId(userId)
+          && isOwner(userId)
+          && existing().uid == request.auth.uid
+          && isParentUserOwner(userId);
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidGameSession(incoming(), userId)
+          && incoming().createdAt == request.time
+          && isParentUserOwner(userId)
+          && getAfter(/databases/$(database)/documents/users/$(userId)).data.updatedAt == request.time;
+
+        // Terminal State Locking: completed sessions cannot be mutated
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isParentUserOwner(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: /users/{userId}/notes/{noteId} (Personal Detective Notes)
+      // -----------------------------------------------------------------------
+      match /notes/{noteId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(noteId)
+          && isOwner(userId)
+          && isParentUserOwner(userId);
+
+        allow list: if isSignedIn()
+          && isValidId(userId)
+          && isOwner(userId)
+          && existing().uid == request.auth.uid
+          && isParentUserOwner(userId);
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(noteId)
+          && isOwner(userId)
+          && isValidDetectiveNote(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isParentUserOwner(userId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(noteId)
+          && isValidDetectiveNote(incoming(), userId)
+          && isOwner(userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['chapterId', 'title', 'content', 'updatedAt'])
+          && isParentUserOwner(userId);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(noteId)
+          && isOwner(userId)
+          && isParentUserOwner(userId);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /leaderboard/{userId} (Public Non-PII Projection)
+    // -------------------------------------------------------------------------
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId)
+        && (existing().isPublic == true || isOwner(userId));
+
+      allow list: if existing().isPublic == true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().totalScore == 0
+        && incoming().completedCount == 0
+        && incoming().accuracy == 0
+        && existsAfter(/databases/$(database)/documents/users/$(userId));
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && isOwner(userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Sync display name and visibility with private profile
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'isPublic', 'updatedAt'])
+            && getAfter(/databases/$(database)/documents/users/$(userId)).data.updatedAt == request.time
+          ) ||
+          // Action 2: Sync score progression or reset with private profile
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalScore', 'completedCount', 'accuracy', 'rankTitle', 'updatedAt'])
+            && getAfter(/databases/$(database)/documents/users/$(userId)).data.updatedAt == request.time
+          )
+        );
+
+      allow delete: if false;
+    }
+  }
+}

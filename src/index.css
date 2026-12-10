@@ -1,0 +1,323 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Cinzel", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-obsidian: #030309;
+  --color-obsidian-soft: #090918;
+  --color-cyan-glow: #38e1ff;
+  --color-violet-glow: #c056ff;
+}
+
+@layer base {
+  html {
+    background-color: #030309;
+    color: #eef2ff;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: #030309;
+    overflow-x: hidden;
+  }
+}
+
+/* Engraved crystal-neon display title matching the reference poster aesthetic */
+.title-crystal {
+  font-family: var(--font-display);
+  background: linear-gradient(
+    90deg,
+    #3ad8ff 0%,
+    #b7f3ff 22%,
+    #5ccbff 42%,
+    #9f8bff 56%,
+    #cb6dff 76%,
+    #f0abfc 90%,
+    #b64eff 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(56, 225, 255, 0.35))
+    drop-shadow(0 0 28px rgba(192, 86, 255, 0.32))
+    drop-shadow(0 4px 12px rgba(0, 0, 0, 0.92));
+}
+
+/* Subtitle gradient lines */
+.motto-line-left {
+  background: linear-gradient(90deg, transparent 0%, rgba(56, 225, 255, 0.9) 65%, rgba(186, 243, 255, 0.95) 100%);
+  box-shadow: 0 0 10px rgba(56, 225, 255, 0.65);
+}
+
+.motto-line-right {
+  background: linear-gradient(270deg, transparent 0%, rgba(192, 86, 255, 0.9) 65%, rgba(240, 171, 252, 0.95) 100%);
+  box-shadow: 0 0 10px rgba(192, 86, 255, 0.65);
+}
+
+.bottom-line-left {
+  background: linear-gradient(90deg, transparent 0%, rgba(56, 225, 255, 0.78) 100%);
+}
+
+.bottom-line-right {
+  background: linear-gradient(270deg, transparent 0%, rgba(192, 86, 255, 0.78) 100%);
+}
+
+/* Seamless ambient particle drift (compositor-only) */
+@keyframes driftSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.32;
+  }
+  50% {
+    transform: translate3d(0, -14px, 0);
+    opacity: 0.78;
+  }
+}
+
+@keyframes pulseAura {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes mirrorMistLifecycle {
+  0% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translate3d(0, 6px, 0) scale(0.97);
+  }
+  16% {
+    opacity: 0.96;
+    filter: blur(0.3px);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  68% {
+    opacity: 0.94;
+    filter: blur(0.3px);
+    transform: translate3d(0, -1px, 0) scale(1.005);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translate3d(0, -10px, 0) scale(1.04);
+  }
+}
+
+@keyframes mirrorFrostHalo {
+  0% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  18% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  65% {
+    opacity: 0.52;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
+.mirror-etch-text {
+  font-family: var(--font-display);
+  background: linear-gradient(
+    115deg,
+    rgba(165, 243, 252, 0.92) 0%,
+    rgba(241, 245, 249, 0.95) 48%,
+    rgba(232, 121, 249, 0.88) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 14px rgba(56, 225, 255, 0.22);
+  filter: drop-shadow(0 0 8px rgba(56, 225, 255, 0.35))
+    drop-shadow(0 0 14px rgba(192, 86, 255, 0.3))
+    drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75));
+}
+
+.animate-mirror-etch {
+  animation: mirrorMistLifecycle 7.6s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+}
+
+.animate-mirror-frost {
+  animation: mirrorFrostHalo 7.6s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+}
+
+.animate-drift-slow {
+  animation: driftSlow 7s ease-in-out infinite;
+}
+
+.animate-drift-delayed {
+  animation: driftSlow 9.5s ease-in-out 2.2s infinite;
+}
+
+.animate-aura {
+  animation: pulseAura 5.5s ease-in-out infinite;
+}
+
+@keyframes mirrorFadeSimple {
+  0%, 100% {
+    opacity: 0;
+  }
+  18%, 70% {
+    opacity: 0.92;
+  }
+}
+
+@keyframes levelReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.982);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes scanBeam {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -100%, 0);
+  }
+  18% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 260%, 0);
+  }
+}
+
+@keyframes cardUnseal {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) rotateX(18deg) scale(0.91);
+  }
+  55% {
+    opacity: 1;
+    transform: perspective(1000px) rotateX(-3deg) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes portalOpen {
+  0% {
+    opacity: 0;
+    transform: scale(0.32);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes portalSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes portalSpinReverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.animate-level-reveal {
+  animation: levelReveal 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-card-unseal {
+  animation: cardUnseal 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-portal-open {
+  animation: portalOpen 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-portal-spin {
+  animation: portalSpin 18s linear infinite;
+}
+
+.animate-portal-spin-reverse {
+  animation: portalSpinReverse 13s linear infinite;
+}
+
+.animate-scan-beam {
+  animation: scanBeam 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-drift-slow,
+  .animate-drift-delayed,
+  .animate-aura,
+  .animate-level-reveal,
+  .animate-card-unseal,
+  .animate-portal-open,
+  .animate-portal-spin,
+  .animate-portal-spin-reverse,
+  .animate-scan-beam {
+    animation: none;
+  }
+
+  .animate-mirror-etch,
+  .animate-mirror-frost {
+    animation: mirrorFadeSimple 7s ease-in-out 0.3s both;
+  }
+}
+
+/* Focus ring accessibility */
+.focus-neon:focus-visible {
+  outline: 2px solid #38e1ff;
+  outline-offset: 3px;
+}
+
+/* Custom sleek dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050510;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.35);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 225, 255, 0.55);
+}

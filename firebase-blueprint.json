@@ -1,0 +1,297 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private player profile including PII (email) and cumulative game progress. Strictly accessible only by the owning authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified player email address (PII, strictly isolated).",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player chosen display name / investigator alias.",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "rankTitle": {
+          "type": "string",
+          "description": "Derived progression title based on solved mysteries and score.",
+          "enum": [
+            "Posmatrač",
+            "Tragač za istinom",
+            "Forenzičar uma",
+            "Razbijač iluzija",
+            "Čuvar stvarnosti"
+          ]
+        },
+        "totalScore": {
+          "type": "integer",
+          "description": "Cumulative score across completed chapters (0..1000000)."
+        },
+        "bestChapterScore": {
+          "type": "integer",
+          "description": "Highest single chapter score achieved (0..100000)."
+        },
+        "totalCorrect": {
+          "type": "integer",
+          "description": "Total correct deductions made (0..10000)."
+        },
+        "totalAnswered": {
+          "type": "integer",
+          "description": "Total questions answered (0..10000)."
+        },
+        "unlockedChapters": {
+          "type": "array",
+          "description": "Bounded list (1..4) of unlocked chapter IDs: ch1, ch2, ch3, ch4."
+        },
+        "completedChapters": {
+          "type": "array",
+          "description": "Bounded list (0..4) of completed chapter IDs: ch1, ch2, ch3, ch4."
+        },
+        "isPublicOnLeaderboard": {
+          "type": "boolean",
+          "description": "Controls whether the player's non-PII leaderboard entry is publicly visible."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "rankTitle",
+        "totalScore",
+        "bestChapterScore",
+        "totalCorrect",
+        "totalAnswered",
+        "unlockedChapters",
+        "completedChapters",
+        "isPublicOnLeaderboard",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public, non-PII projection of player achievements for the leaderboard (split collection strategy).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner UID matching document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public investigator alias.",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "rankTitle": {
+          "type": "string",
+          "description": "Current progression title.",
+          "enum": [
+            "Posmatrač",
+            "Tragač za istinom",
+            "Forenzičar uma",
+            "Razbijač iluzija",
+            "Čuvar stvarnosti"
+          ]
+        },
+        "totalScore": {
+          "type": "integer",
+          "description": "Cumulative score (0..1000000)."
+        },
+        "completedCount": {
+          "type": "integer",
+          "description": "Count of distinct chapters completed (0..4)."
+        },
+        "accuracy": {
+          "type": "integer",
+          "description": "Deduction accuracy percentage (0..100)."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether this entry may appear in public leaderboard queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "rankTitle",
+        "totalScore",
+        "completedCount",
+        "accuracy",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameSession": {
+      "title": "GameSession",
+      "description": "Immutable terminal record of a completed chapter playthrough under a player's profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner UID matching parent userId.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chapterId": {
+          "type": "string",
+          "description": "Identifier of the completed chapter.",
+          "enum": ["ch1", "ch2", "ch3", "ch4"]
+        },
+        "chapterTitle": {
+          "type": "string",
+          "description": "Display title of the completed chapter.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "score": {
+          "type": "integer",
+          "description": "Score earned during this chapter session (0..10000)."
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Number of correct answers in this session (0..3)."
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total questions in the chapter (always 3)."
+        },
+        "hintsUsed": {
+          "type": "integer",
+          "description": "Number of forensic hints revealed (0..3)."
+        },
+        "durationSec": {
+          "type": "integer",
+          "description": "Elapsed seconds spent solving the chapter (0..36000)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Terminal status; sessions cannot be edited after completion.",
+          "enum": ["completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server completion timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "chapterId",
+        "chapterTitle",
+        "score",
+        "correctCount",
+        "totalQuestions",
+        "hintsUsed",
+        "durationSec",
+        "status",
+        "createdAt"
+      ]
+    },
+    "DetectiveNote": {
+      "title": "DetectiveNote",
+      "description": "Personal forensic observation note recorded by a player for a specific chapter.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner UID matching parent userId.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chapterId": {
+          "type": "string",
+          "description": "Associated chapter identifier.",
+          "enum": ["ch1", "ch2", "ch3", "ch4"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Short note heading.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "content": {
+          "type": "string",
+          "description": "Body of the player's deduction note.",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last edit."
+        }
+      },
+      "required": [
+        "uid",
+        "chapterId",
+        "title",
+        "content",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private player profiles (with email PII), strictly readable and writable only by the owner."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII leaderboard entries filtered strictly by isPublic == true on list queries."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/GameSession" },
+      "description": "Immutable chapter completion records gated by parent UserProfile existence and ownership."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/DetectiveNote" },
+      "description": "Private player detective notes gated by parent UserProfile existence and ownership."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Iluzija il stvarnost",
+  "description": "Interaktivna misterija i igra zaključivanja na temu umjetne inteligencije. Igraj, razmišljaj i otključaj granicu između iluzije i stvarnosti.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
